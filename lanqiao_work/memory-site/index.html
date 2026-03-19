@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>蓝桥杯模板记忆站</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero panel">
+      <p class="eyebrow">LanQiao Cup Memory Lab</p>
+      <div class="hero-grid">
+        <div>
+          <h1>把模板变成你脑子里的“固定动作”</h1>
+          <p class="hero-copy">
+            这不是单纯看代码的页面，而是围绕你那套 STC15 模板做的记忆工具：
+            先拆模块，再抓主线，再做抽查和默写。
+          </p>
+          <div class="hero-actions">
+            <a class="action" href="#modules">先背主框架</a>
+            <a class="action ghost" href="#schedule">看 7 天计划</a>
+            <a class="action ghost" href="#trainer">直接做默写</a>
+          </div>
+        </div>
+        <div class="hero-stats" id="hero-stats">
+          <article>
+            <span class="stat-label">模块数</span>
+            <strong id="module-count">0</strong>
+          </article>
+          <article>
+            <span class="stat-label">已掌握</span>
+            <strong id="mastered-count">0</strong>
+          </article>
+          <article>
+            <span class="stat-label">抽认卡</span>
+            <strong id="flash-score">0 / 0</strong>
+          </article>
+          <article>
+            <span class="stat-label">填空题</span>
+            <strong id="blank-score">0 / 0</strong>
+          </article>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="panel route-panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">背诵路线</p>
+            <h2>建议顺序</h2>
+          </div>
+          <p class="section-note">先抓框架，再背驱动，最后靠默写固化。</p>
+        </div>
+        <div class="route-list" id="route-list"></div>
+      </section>
+
+      <section class="panel summary-panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">模板主线</p>
+            <h2>你真正要记住的 4 条线</h2>
+          </div>
+        </div>
+        <div class="summary-grid">
+          <article>
+            <h3>1. 初始化线</h3>
+            <p>`System_Init -> Uart_Init -> Timer0Init -> Set_Rtc`</p>
+          </article>
+          <article>
+            <h3>2. 主循环线</h3>
+            <p>`Key_Proc -> Seg_Proc -> Led_Proc -> Uart_Proc`</p>
+          </article>
+          <article>
+            <h3>3. 中断刷新线</h3>
+            <p>`1ms 中断 -> 慢速计数 -> 数码管扫描 -> LED 刷新`</p>
+          </article>
+          <article>
+            <h3>4. 外设协议线</h3>
+            <p>`RTC / I2C / 单总线 / 超声波` 都是“起始时序 + 读写函数 + 上层封装”。</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel modules-panel" id="modules">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">模块拆解</p>
+            <h2>逐块背模板</h2>
+          </div>
+          <p class="section-note">点击左侧模块，右侧会显示记忆锚点和建议默写版代码。</p>
+        </div>
+        <div class="modules-layout">
+          <aside class="module-nav" id="module-nav"></aside>
+          <article class="module-detail" id="module-detail"></article>
+        </div>
+      </section>
+
+      <section class="panel schedule-panel" id="schedule">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">7 天计划</p>
+            <h2>按比赛节奏背模板</h2>
+          </div>
+          <p class="section-note">每天只盯几个固定目标，背完就打卡，不要一口气乱冲。</p>
+        </div>
+        <div class="schedule-focus" id="schedule-focus"></div>
+        <div class="schedule-grid" id="schedule-grid"></div>
+      </section>
+
+      <section class="panel trainer-panel" id="trainer">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">主动回忆</p>
+            <h2>抽认卡 + 填空默写</h2>
+          </div>
+          <p class="section-note">记忆真正有效的部分，是你把答案从脑子里拉出来。</p>
+        </div>
+        <div class="trainer-layout">
+          <article class="trainer-card">
+            <div class="card-topline">
+              <span class="mode-tag">抽认卡</span>
+              <button class="text-button" id="next-flash" type="button">换一题</button>
+            </div>
+            <h3 id="flash-question"></h3>
+            <p class="hint" id="flash-hint"></p>
+            <div class="answer-box" id="flash-answer" hidden></div>
+            <div class="trainer-actions">
+              <button class="action" id="show-flash" type="button">显示答案</button>
+              <button class="action ghost" id="know-flash" type="button">这题会了</button>
+            </div>
+          </article>
+
+          <article class="trainer-card">
+            <div class="card-topline">
+              <span class="mode-tag alt">填空默写</span>
+              <button class="text-button" id="next-blank" type="button">下一题</button>
+            </div>
+            <h3 id="blank-title"></h3>
+            <p class="hint" id="blank-hint"></p>
+            <div class="code-box blank-box" id="blank-snippet"></div>
+            <div class="trainer-actions">
+              <button class="action" id="check-blank" type="button">检查答案</button>
+              <button class="action ghost" id="reveal-blank" type="button">显示标准答案</button>
+            </div>
+            <p class="feedback" id="blank-feedback"></p>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel source-panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">速记口诀</p>
+            <h2>考前 30 秒回想这几句</h2>
+          </div>
+        </div>
+        <div class="mnemonic-grid" id="mnemonic-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

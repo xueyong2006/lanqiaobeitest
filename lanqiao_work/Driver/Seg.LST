@@ -1,0 +1,68 @@
+C51 COMPILER V9.60.7.0   SEG                                                               03/15/2026 21:48:01 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE SEG
+OBJECT MODULE PLACED IN D:\codex\lanqiao_work\Driver\Seg.OBJ
+COMPILER INVOKED BY: D:\keil\C51\BIN\C51.exe D:\codex\lanqiao_work\Driver\Seg.c INCDIR(D:\codex\lanqiao_work\Driver)
+
+line level    source
+
+   1          #include <Seg.h>
+*** WARNING C318 IN LINE 1 OF D:\codex\lanqiao_work\Driver\Seg.c: can't open file 'Seg.h'
+   2          
+   3          unsigned char code seg_dula[] = {
+   4              0xc0, 0xf9, 0xa4, 0xb0, 0x99,
+   5              0x92, 0x82, 0xf8, 0x80, 0x90,
+   6              0xff, 0xbf, 0x8c, 0x86};
+   7          unsigned char code seg_wela[] = {0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80};
+   8          
+   9          void Seg_Disp(unsigned char wela, dula, point)
+  10          {
+  11   1          unsigned char temp;
+  12   1      
+  13   1          P0 = 0xff;
+*** ERROR C202 IN LINE 13 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P0': undefined identifier
+  14   1      
+  15   1          temp = P2 & 0x1f;
+*** ERROR C202 IN LINE 15 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  16   1          temp |= 0xe0;
+  17   1          P2 = temp;
+*** ERROR C202 IN LINE 17 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  18   1          temp = P2 & 0x1f;
+*** ERROR C202 IN LINE 18 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  19   1          P2 = temp;
+*** ERROR C202 IN LINE 19 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  20   1      
+  21   1          P0 = seg_wela[wela];
+*** ERROR C202 IN LINE 21 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P0': undefined identifier
+  22   1      
+  23   1          temp = P2 & 0x1f;
+*** ERROR C202 IN LINE 23 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  24   1          temp |= 0xc0;
+  25   1          P2 = temp;
+*** ERROR C202 IN LINE 25 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  26   1          temp = P2 & 0x1f;
+*** ERROR C202 IN LINE 26 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  27   1          P2 = temp;
+*** ERROR C202 IN LINE 27 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  28   1      
+  29   1          P0 = seg_dula[dula];
+*** ERROR C202 IN LINE 29 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P0': undefined identifier
+  30   1          if (point)
+  31   1              P0 &= 0x7f;
+*** ERROR C202 IN LINE 31 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P0': undefined identifier
+  32   1      
+  33   1          temp = P2 & 0x1f;
+*** ERROR C202 IN LINE 33 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  34   1          temp |= 0xe0;
+  35   1          P2 = temp;
+*** ERROR C202 IN LINE 35 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  36   1          temp = P2 & 0x1f;
+*** ERROR C202 IN LINE 36 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  37   1          P2 = temp;
+*** ERROR C202 IN LINE 37 OF D:\codex\lanqiao_work\Driver\Seg.c: 'P2': undefined identifier
+  38   1      }
+C51 COMPILER V9.60.7.0   SEG                                                               03/15/2026 21:48:01 PAGE 2   
+
+
+C51 COMPILATION COMPLETE.  1 WARNING(S),  16 ERROR(S)
