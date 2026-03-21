@@ -719,6 +719,7 @@ Write_DS18B20([[3]]);`,
 const dictationExercises = [
   {
     title: "主函数主干",
+    module: "主程序骨架",
     hint: "这一段要练到比赛时可以直接默写出来，不需要再想顺序。",
     checklist: [
       "初始化四连必须完整",
@@ -743,6 +744,7 @@ const dictationExercises = [
   },
   {
     title: "Key_Read 整段扫描",
+    module: "矩阵按键",
     hint: "重点记三次拉低扫描和最后恢复 P3。",
     checklist: [
       "开头先关定时器计数，结尾再恢复",
@@ -780,6 +782,7 @@ const dictationExercises = [
   },
   {
     title: "Seg_Disp 整段显示",
+    module: "数码管显示",
     hint: "这段最容易错的是三次锁存顺序和小数点处理。",
     checklist: [
       "先灭屏，再位选，再段选",
@@ -818,6 +821,7 @@ const dictationExercises = [
   },
   {
     title: "Uart_Init + putchar",
+    module: "串口",
     hint: "串口这段不长，但寄存器和等待条件最容易混。",
     checklist: [
       "`SCON = 0x50` 要准确",
@@ -847,6 +851,7 @@ extern char putchar(char ch)
   },
   {
     title: "DS1302 读写 RTC",
+    module: "DS1302 时钟",
     hint: "记忆点是写保护、停钟、BCD 转换和读 RTC 前关中断。",
     checklist: [
       "设置时间前先关写保护",
@@ -879,6 +884,7 @@ void Read_Rtc(unsigned char *ucRtc)
   },
   {
     title: "DS18B20 温度读取",
+    module: "DS18B20 单总线",
     hint: "这段要记的是命令顺序，不是机械抄代码。",
     checklist: [
       "先跳 ROM 再启动转换",
@@ -996,6 +1002,11 @@ let activeModuleId = modules[0].id;
 let currentFlashIndex = 0;
 let currentBlankIndex = 0;
 let currentDictationIndex = 0;
+let currentDictationFilter = "all";
+let dictationTimerSeconds = 0;
+let dictationTimerTotal = 0;
+let dictationTimerRunning = false;
+let dictationTimerInterval = null;
 
 const moduleNav = document.querySelector("#module-nav");
 const moduleDetail = document.querySelector("#module-detail");
@@ -1034,18 +1045,26 @@ const dictationAnswerEl = document.querySelector("#dictation-answer");
 const checkDictationBtn = document.querySelector("#check-dictation");
 const revealDictationBtn = document.querySelector("#reveal-dictation");
 const nextDictationBtn = document.querySelector("#next-dictation");
+const dictationModuleFilterEl = document.querySelector("#dictation-module-filter");
+const dictationTimerSelectEl = document.querySelector("#dictation-timer-select");
+const toggleDictationTimerBtn = document.querySelector("#toggle-dictation-timer");
+const dictationTimerStatusEl = document.querySelector("#dictation-timer-status");
+const dictationReviewEl = document.querySelector("#dictation-review");
 
 init();
 
 function init() {
+  currentDictationFilter = state.dictationFilter || "all";
   renderRoutes();
   renderMnemonics();
   renderStudyPlan();
   renderModuleNav();
   renderModuleDetail(activeModuleId);
+  renderDictationModuleOptions();
   randomizeFlash();
   randomizeBlank();
   randomizeDictation();
+  renderWrongDictationReview();
   bindEvents();
   renderStats();
 }
@@ -1072,6 +1091,15 @@ function bindEvents() {
   checkDictationBtn.addEventListener("click", checkDictationExercise);
   revealDictationBtn.addEventListener("click", revealDictationAnswer);
   nextDictationBtn.addEventListener("click", randomizeDictation);
+  dictationModuleFilterEl.addEventListener("change", () => {
+    currentDictationFilter = dictationModuleFilterEl.value;
+    state.dictationFilter = currentDictationFilter;
+    saveState();
+    randomizeDictation();
+    renderWrongDictationReview();
+  });
+  dictationTimerSelectEl.addEventListener("change", resetDictationTimer);
+  toggleDictationTimerBtn.addEventListener("click", toggleDictationTimer);
 }
 
 function renderRoutes() {
@@ -1093,6 +1121,15 @@ function renderMnemonics() {
       <p>${module.mnemonic}</p>
     </article>
   `).join("");
+}
+
+function renderDictationModuleOptions() {
+  const moduleNames = [...new Set(dictationExercises.map((item) => item.module))];
+  dictationModuleFilterEl.innerHTML = [
+    `<option value="all">全部模块</option>`,
+    ...moduleNames.map((name) => `<option value="${name}">${name}</option>`)
+  ].join("");
+  dictationModuleFilterEl.value = moduleNames.includes(currentDictationFilter) ? currentDictationFilter : "all";
 }
 
 function renderStudyPlan() {
@@ -1305,11 +1342,15 @@ function revealBlankAnswers() {
   blankFeedbackEl.className = "feedback warn";
 }
 
-function randomizeDictation() {
-  currentDictationIndex = Math.floor(Math.random() * dictationExercises.length);
-  const item = dictationExercises[currentDictationIndex];
+function getFilteredDictationExercises() {
+  if (currentDictationFilter === "all") return dictationExercises;
+  return dictationExercises.filter((item) => item.module === currentDictationFilter);
+}
+
+function loadDictationExercise(item) {
+  currentDictationIndex = dictationExercises.findIndex((exercise) => exercise.title === item.title);
   dictationTitleEl.textContent = item.title;
-  dictationHintEl.textContent = item.hint;
+  dictationHintEl.textContent = `${item.module} · ${item.hint}`;
   dictationFocusEl.innerHTML = `
     <strong>默写前先想这几个点</strong>
     <ul>${item.checklist.map((point) => `<li>${point}</li>`).join("")}</ul>
@@ -1319,6 +1360,13 @@ function randomizeDictation() {
   dictationFeedbackEl.className = "feedback";
   dictationAnswerEl.hidden = true;
   dictationAnswerEl.textContent = item.answer;
+  resetDictationTimer();
+}
+
+function randomizeDictation() {
+  const pool = getFilteredDictationExercises();
+  const item = pool[Math.floor(Math.random() * pool.length)] || dictationExercises[0];
+  loadDictationExercise(item);
 }
 
 function checkDictationExercise() {
@@ -1339,6 +1387,7 @@ function checkDictationExercise() {
   if (similarity >= 0.72 && missingPoints.length <= 1) {
     dictationFeedbackEl.textContent = `整段结构基本对了，token 相似度 ${Math.round(similarity * 100)}%。这题可以算过。`;
     dictationFeedbackEl.className = "feedback ok";
+    removeDictationWrong(item.title);
     if (!state.dictationSolved.includes(item.title)) {
       state.dictationSolved.push(item.title);
       saveState();
@@ -1348,7 +1397,9 @@ function checkDictationExercise() {
     const missingText = missingPoints.length ? ` 还漏了这些关键点：${missingPoints.slice(0, 4).join("、")}` : "";
     dictationFeedbackEl.textContent = `目前 token 相似度 ${Math.round(similarity * 100)}%。先别急着重写，先把顺序和关键函数名对齐。${missingText}`;
     dictationFeedbackEl.className = "feedback warn";
+    addDictationWrong(item.title);
   }
+  renderWrongDictationReview();
 }
 
 function revealDictationAnswer() {
@@ -1357,6 +1408,126 @@ function revealDictationAnswer() {
   dictationAnswerEl.hidden = false;
   dictationFeedbackEl.textContent = "标准答案已展开，建议对照一遍后立刻再默写一次。";
   dictationFeedbackEl.className = "feedback warn";
+}
+
+function addDictationWrong(title) {
+  if (!state.dictationWrong.includes(title)) {
+    state.dictationWrong.push(title);
+    saveState();
+  }
+}
+
+function removeDictationWrong(title) {
+  const index = state.dictationWrong.indexOf(title);
+  if (index >= 0) {
+    state.dictationWrong.splice(index, 1);
+    saveState();
+  }
+}
+
+function renderWrongDictationReview() {
+  const wrongTitles = state.dictationWrong.filter((title) => {
+    const item = dictationExercises.find((exercise) => exercise.title === title);
+    if (!item) return false;
+    return currentDictationFilter === "all" || item.module === currentDictationFilter;
+  });
+
+  if (wrongTitles.length === 0) {
+    dictationReviewEl.innerHTML = `
+      <h4>错题回放</h4>
+      <p>当前筛选下还没有错题。你做错的整段会自动出现在这里，方便回头专门再刷。</p>
+    `;
+    return;
+  }
+
+  dictationReviewEl.innerHTML = `
+    <h4>错题回放</h4>
+    <p>这里保留你最近做错的整段，建议先回放错题，再去随机新题。</p>
+    <div class="review-actions">
+      <button class="review-chip" type="button" data-dictation-review="random">随机错题</button>
+      ${wrongTitles.map((title) => `<button class="review-chip" type="button" data-dictation-title="${title}">${title}</button>`).join("")}
+    </div>
+  `;
+
+  const randomWrongBtn = dictationReviewEl.querySelector('[data-dictation-review="random"]');
+  if (randomWrongBtn) {
+    randomWrongBtn.addEventListener("click", () => {
+      const candidates = dictationExercises.filter((item) => wrongTitles.includes(item.title));
+      const item = candidates[Math.floor(Math.random() * candidates.length)];
+      if (item) loadDictationExercise(item);
+    });
+  }
+
+  dictationReviewEl.querySelectorAll("[data-dictation-title]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const item = dictationExercises.find((exercise) => exercise.title === button.dataset.dictationTitle);
+      if (item) loadDictationExercise(item);
+    });
+  });
+}
+
+function resetDictationTimer() {
+  clearInterval(dictationTimerInterval);
+  dictationTimerInterval = null;
+  dictationTimerRunning = false;
+  dictationTimerTotal = Number(dictationTimerSelectEl.value || 0);
+  dictationTimerSeconds = dictationTimerTotal;
+  renderDictationTimer();
+}
+
+function toggleDictationTimer() {
+  if (dictationTimerRunning) {
+    clearInterval(dictationTimerInterval);
+    dictationTimerInterval = null;
+    dictationTimerRunning = false;
+    renderDictationTimer();
+    return;
+  }
+
+  if (dictationTimerTotal === 0) {
+    dictationFeedbackEl.textContent = "当前是不限时模式。想练考场节奏的话，先选一个倒计时。";
+    dictationFeedbackEl.className = "feedback warn";
+    renderDictationTimer();
+    return;
+  }
+
+  if (dictationTimerSeconds <= 0) {
+    dictationTimerSeconds = dictationTimerTotal;
+  }
+
+  dictationTimerRunning = true;
+  dictationTimerInterval = setInterval(() => {
+    dictationTimerSeconds -= 1;
+    if (dictationTimerSeconds <= 0) {
+      dictationTimerSeconds = 0;
+      clearInterval(dictationTimerInterval);
+      dictationTimerInterval = null;
+      dictationTimerRunning = false;
+      dictationFeedbackEl.textContent = "时间到，先提交当前答案，再对照哪里卡住。";
+      dictationFeedbackEl.className = "feedback warn";
+    }
+    renderDictationTimer();
+  }, 1000);
+  renderDictationTimer();
+}
+
+function renderDictationTimer() {
+  if (dictationTimerTotal === 0) {
+    dictationTimerStatusEl.textContent = "不限时";
+    dictationTimerStatusEl.classList.remove("danger");
+    toggleDictationTimerBtn.textContent = "开始计时";
+    return;
+  }
+
+  const minutes = String(Math.floor(dictationTimerSeconds / 60)).padStart(2, "0");
+  const seconds = String(dictationTimerSeconds % 60).padStart(2, "0");
+  dictationTimerStatusEl.textContent = `${minutes}:${seconds}`;
+  if (dictationTimerSeconds <= 60) {
+    dictationTimerStatusEl.classList.add("danger");
+  } else {
+    dictationTimerStatusEl.classList.remove("danger");
+  }
+  toggleDictationTimerBtn.textContent = dictationTimerRunning ? "暂停计时" : (dictationTimerSeconds === dictationTimerTotal ? "开始计时" : "继续计时");
 }
 
 function renderStats() {
@@ -1370,17 +1541,19 @@ function renderStats() {
 function loadState() {
   try {
     const raw = localStorage.getItem(stateKey);
-    if (!raw) return { masteredModules: [], flashKnown: [], blankSolved: [], dictationSolved: [], completedDays: [] };
+    if (!raw) return { masteredModules: [], flashKnown: [], blankSolved: [], dictationSolved: [], dictationWrong: [], dictationFilter: "all", completedDays: [] };
     const parsed = JSON.parse(raw);
     return {
       masteredModules: Array.isArray(parsed.masteredModules) ? parsed.masteredModules : [],
       flashKnown: Array.isArray(parsed.flashKnown) ? parsed.flashKnown : [],
       blankSolved: Array.isArray(parsed.blankSolved) ? parsed.blankSolved : [],
       dictationSolved: Array.isArray(parsed.dictationSolved) ? parsed.dictationSolved : [],
+      dictationWrong: Array.isArray(parsed.dictationWrong) ? parsed.dictationWrong : [],
+      dictationFilter: typeof parsed.dictationFilter === "string" ? parsed.dictationFilter : "all",
       completedDays: Array.isArray(parsed.completedDays) ? parsed.completedDays : []
     };
   } catch (error) {
-    return { masteredModules: [], flashKnown: [], blankSolved: [], dictationSolved: [], completedDays: [] };
+    return { masteredModules: [], flashKnown: [], blankSolved: [], dictationSolved: [], dictationWrong: [], dictationFilter: "all", completedDays: [] };
   }
 }
 

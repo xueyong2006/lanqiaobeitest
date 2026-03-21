@@ -158,6 +158,24 @@
             </div>
             <h3 id="dictation-title"></h3>
             <p class="hint" id="dictation-hint"></p>
+            <div class="dictation-toolbar">
+              <label class="dictation-control">
+                <span>模块</span>
+                <select id="dictation-module-filter"></select>
+              </label>
+              <label class="dictation-control">
+                <span>限时</span>
+                <select id="dictation-timer-select">
+                  <option value="0">不限时</option>
+                  <option value="180">3 分钟</option>
+                  <option value="300">5 分钟</option>
+                  <option value="480">8 分钟</option>
+                  <option value="720">12 分钟</option>
+                </select>
+              </label>
+              <button class="action ghost timer-button" id="toggle-dictation-timer" type="button">开始计时</button>
+              <div class="timer-pill" id="dictation-timer-status">不限时</div>
+            </div>
             <div class="dictation-focus" id="dictation-focus"></div>
             <textarea class="dictation-area" id="dictation-input" spellcheck="false" placeholder="在这里直接默写整段代码，写完后点击“检查默写”。"></textarea>
             <div class="trainer-actions">
@@ -166,6 +184,7 @@
             </div>
             <p class="feedback" id="dictation-feedback"></p>
             <div class="answer-box answer-box-code" id="dictation-answer" hidden></div>
+            <div class="review-panel" id="dictation-review"></div>
           </article>
         </div>
       </section>

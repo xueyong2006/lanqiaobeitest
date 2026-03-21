@@ -550,6 +550,56 @@ pre {
   line-height: 1.65;
 }
 
+.dictation-toolbar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: end;
+  margin-top: 14px;
+}
+
+.dictation-control {
+  display: grid;
+  gap: 6px;
+  min-width: 150px;
+}
+
+.dictation-control span {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.dictation-control select {
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(31, 42, 44, 0.12);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--ink);
+  font: inherit;
+}
+
+.timer-button {
+  min-height: 42px;
+}
+
+.timer-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(13, 124, 120, 0.1);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.timer-pill.danger {
+  background: rgba(233, 117, 79, 0.14);
+  color: #9d4728;
+}
+
 .dictation-area {
   width: 100%;
   min-height: 280px;
@@ -566,6 +616,41 @@ pre {
 .dictation-area:focus {
   outline: 2px solid rgba(13, 124, 120, 0.18);
   border-color: rgba(13, 124, 120, 0.22);
+}
+
+.review-panel {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(31, 42, 44, 0.08);
+}
+
+.review-panel h4 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.review-panel p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.review-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.review-chip {
+  padding: 9px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(13, 124, 120, 0.14);
+  background: rgba(13, 124, 120, 0.06);
+  color: var(--accent-strong);
+  font-weight: 700;
 }
 
 .mnemonic-grid {
