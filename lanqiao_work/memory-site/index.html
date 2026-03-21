@@ -40,6 +40,10 @@
             <span class="stat-label">填空题</span>
             <strong id="blank-score">0 / 0</strong>
           </article>
+          <article>
+            <span class="stat-label">整段默写</span>
+            <strong id="dictation-score">0 / 0</strong>
+          </article>
         </div>
       </div>
     </header>
@@ -113,9 +117,9 @@
         <div class="section-head">
           <div>
             <p class="eyebrow">主动回忆</p>
-            <h2>抽认卡 + 填空默写</h2>
+            <h2>抽认卡 + 填空默写 + 整段默写</h2>
           </div>
-          <p class="section-note">记忆真正有效的部分，是你把答案从脑子里拉出来。</p>
+          <p class="section-note">记忆真正有效的部分，是你把答案从脑子里拉出来，不看答案也能写整段。</p>
         </div>
         <div class="trainer-layout">
           <article class="trainer-card">
@@ -145,6 +149,23 @@
               <button class="action ghost" id="reveal-blank" type="button">显示标准答案</button>
             </div>
             <p class="feedback" id="blank-feedback"></p>
+          </article>
+
+          <article class="trainer-card trainer-card-wide">
+            <div class="card-topline">
+              <span class="mode-tag alt">整段默写</span>
+              <button class="text-button" id="next-dictation" type="button">换一段</button>
+            </div>
+            <h3 id="dictation-title"></h3>
+            <p class="hint" id="dictation-hint"></p>
+            <div class="dictation-focus" id="dictation-focus"></div>
+            <textarea class="dictation-area" id="dictation-input" spellcheck="false" placeholder="在这里直接默写整段代码，写完后点击“检查默写”。"></textarea>
+            <div class="trainer-actions">
+              <button class="action" id="check-dictation" type="button">检查默写</button>
+              <button class="action ghost" id="reveal-dictation" type="button">对照标准答案</button>
+            </div>
+            <p class="feedback" id="dictation-feedback"></p>
+            <div class="answer-box answer-box-code" id="dictation-answer" hidden></div>
           </article>
         </div>
       </section>

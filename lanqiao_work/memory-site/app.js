@@ -716,6 +716,193 @@ Write_DS18B20([[3]]);`,
   }
 ];
 
+const dictationExercises = [
+  {
+    title: "主函数主干",
+    hint: "这一段要练到比赛时可以直接默写出来，不需要再想顺序。",
+    checklist: [
+      "初始化四连必须完整",
+      "主循环四连顺序不能错",
+      "函数名大小写和下划线要对"
+    ],
+    mustInclude: ["System_Init", "Uart_Init", "Timer0Init", "Set_Rtc", "Key_Proc", "Seg_Proc", "Led_Proc", "Uart_Proc"],
+    answer: `void main()
+{
+    System_Init();
+    Uart_Init();
+    Timer0Init();
+    Set_Rtc(ucRtc);
+    while (1)
+    {
+        Key_Proc();
+        Seg_Proc();
+        Led_Proc();
+        Uart_Proc();
+    }
+}`
+  },
+  {
+    title: "Key_Read 整段扫描",
+    hint: "重点记三次拉低扫描和最后恢复 P3。",
+    checklist: [
+      "开头先关定时器计数，结尾再恢复",
+      "三组扫描分别对应 4~7、8~11、12~15",
+      "别漏 `P3 = 0xff`"
+    ],
+    mustInclude: ["AUXR", "P44", "P42", "P35", "P3", "return"],
+    answer: `unsigned char Key_Read()
+{
+    unsigned char temp = 0;
+    AUXR &= ~(0x10);
+
+    P44 = 0; P42 = 1; P35 = 1;
+    if (P33 == 0) temp = 4;
+    if (P32 == 0) temp = 5;
+    if (P31 == 0) temp = 6;
+    if (P30 == 0) temp = 7;
+
+    P44 = 1; P42 = 0; P35 = 1;
+    if (P33 == 0) temp = 8;
+    if (P32 == 0) temp = 9;
+    if (P31 == 0) temp = 10;
+    if (P30 == 0) temp = 11;
+
+    P44 = 1; P42 = 1; P35 = 0;
+    if (P33 == 0) temp = 12;
+    if (P32 == 0) temp = 13;
+    if (P31 == 0) temp = 14;
+    if (P30 == 0) temp = 15;
+
+    P3 = 0xff;
+    AUXR |= 0x10;
+    return temp;
+}`
+  },
+  {
+    title: "Seg_Disp 整段显示",
+    hint: "这段最容易错的是三次锁存顺序和小数点处理。",
+    checklist: [
+      "先灭屏，再位选，再段选",
+      "位选口令是 `0xe0`，段选口令是 `0xc0`",
+      "带小数点时要 `P0 &= 0x7f`"
+    ],
+    mustInclude: ["P0", "P2", "0xe0", "0xc0", "point"],
+    answer: `void Seg_Disp(unsigned char wela, unsigned char dula, bit point)
+{
+    unsigned char temp;
+    P0 = 0xff;
+
+    temp = P2 & 0x1f;
+    temp = temp | 0xe0;
+    P2 = temp;
+    temp = P2 & 0x1f;
+    P2 = temp;
+
+    P0 = seg_wela[wela];
+
+    temp = P2 & 0x1f;
+    temp = temp | 0xc0;
+    P2 = temp;
+    temp = P2 & 0x1f;
+    P2 = temp;
+
+    P0 = seg_dula[dula];
+    if (point) P0 &= 0x7f;
+
+    temp = P2 & 0x1f;
+    temp = temp | 0xe0;
+    P2 = temp;
+    temp = P2 & 0x1f;
+    P2 = temp;
+}`
+  },
+  {
+    title: "Uart_Init + putchar",
+    hint: "串口这段不长，但寄存器和等待条件最容易混。",
+    checklist: [
+      "`SCON = 0x50` 要准确",
+      "初始化里要开 ES 和 EA",
+      "`putchar` 等待的是 `TI == 0`"
+    ],
+    mustInclude: ["SCON", "T2L", "T2H", "ES", "EA", "SBUF", "TI"],
+    answer: `void Uart_Init(void)
+{
+    SCON = 0x50;
+    AUXR |= 0x01;
+    AUXR &= 0xFB;
+    T2L = 0xE6;
+    T2H = 0xFF;
+    AUXR |= 0x10;
+    ES = 1;
+    EA = 1;
+}
+
+extern char putchar(char ch)
+{
+    SBUF = ch;
+    while (TI == 0);
+    TI = 0;
+    return ch;
+}`
+  },
+  {
+    title: "DS1302 读写 RTC",
+    hint: "记忆点是写保护、停钟、BCD 转换和读 RTC 前关中断。",
+    checklist: [
+      "设置时间前先关写保护",
+      "写 RTC 的时候做 BCD 拼接",
+      "读 RTC 时 `EA = 0` 到 `EA = 1`"
+    ],
+    mustInclude: ["Write_Ds1302_Byte", "Read_Ds1302_Byte", "EA", "0x8e", "0x80"],
+    answer: `void Set_Rtc(unsigned char *ucRtc)
+{
+    unsigned char i;
+    Write_Ds1302_Byte(0x8e, 0x00);
+    Write_Ds1302_Byte(0x80, 0x80);
+    for (i = 0; i < 3; i++)
+        Write_Ds1302_Byte(0x84 - 2 * i, ucRtc[i] / 10 % 10 << 4 | ucRtc[i] % 10);
+    Write_Ds1302_Byte(0x8e, 0x80);
+}
+
+void Read_Rtc(unsigned char *ucRtc)
+{
+    unsigned char i;
+    unsigned temp;
+    EA = 0;
+    for (i = 0; i < 3; i++)
+    {
+        temp = Read_Ds1302_Byte(0x85 - 2 * i);
+        ucRtc[i] = temp / 16 * 10 + temp % 16;
+    }
+    EA = 1;
+}`
+  },
+  {
+    title: "DS18B20 温度读取",
+    hint: "这段要记的是命令顺序，不是机械抄代码。",
+    checklist: [
+      "先跳 ROM 再启动转换",
+      "延时后再次复位并读暂存器",
+      "最后乘 `0.0625`"
+    ],
+    mustInclude: ["init_ds18b20", "Write_DS18B20", "0xcc", "0x44", "0xbe", "0.0625"],
+    answer: `float rd_temperature()
+{
+    unsigned char low, high;
+    init_ds18b20();
+    Write_DS18B20(0xcc);
+    Write_DS18B20(0x44);
+    Delay_OneWire(200);
+    init_ds18b20();
+    Write_DS18B20(0xcc);
+    Write_DS18B20(0xbe);
+    low = Read_DS18B20();
+    high = Read_DS18B20();
+    return (float)(high << 8 | low) * 0.0625;
+}`
+  }
+];
+
 const studyPlan = [
   {
     day: 1,
@@ -808,6 +995,7 @@ const state = loadState();
 let activeModuleId = modules[0].id;
 let currentFlashIndex = 0;
 let currentBlankIndex = 0;
+let currentDictationIndex = 0;
 
 const moduleNav = document.querySelector("#module-nav");
 const moduleDetail = document.querySelector("#module-detail");
@@ -820,6 +1008,7 @@ const moduleCountEl = document.querySelector("#module-count");
 const masteredCountEl = document.querySelector("#mastered-count");
 const flashScoreEl = document.querySelector("#flash-score");
 const blankScoreEl = document.querySelector("#blank-score");
+const dictationScoreEl = document.querySelector("#dictation-score");
 
 const flashQuestionEl = document.querySelector("#flash-question");
 const flashHintEl = document.querySelector("#flash-hint");
@@ -836,6 +1025,16 @@ const checkBlankBtn = document.querySelector("#check-blank");
 const revealBlankBtn = document.querySelector("#reveal-blank");
 const nextBlankBtn = document.querySelector("#next-blank");
 
+const dictationTitleEl = document.querySelector("#dictation-title");
+const dictationHintEl = document.querySelector("#dictation-hint");
+const dictationFocusEl = document.querySelector("#dictation-focus");
+const dictationInputEl = document.querySelector("#dictation-input");
+const dictationFeedbackEl = document.querySelector("#dictation-feedback");
+const dictationAnswerEl = document.querySelector("#dictation-answer");
+const checkDictationBtn = document.querySelector("#check-dictation");
+const revealDictationBtn = document.querySelector("#reveal-dictation");
+const nextDictationBtn = document.querySelector("#next-dictation");
+
 init();
 
 function init() {
@@ -846,6 +1045,7 @@ function init() {
   renderModuleDetail(activeModuleId);
   randomizeFlash();
   randomizeBlank();
+  randomizeDictation();
   bindEvents();
   renderStats();
 }
@@ -869,6 +1069,9 @@ function bindEvents() {
   checkBlankBtn.addEventListener("click", checkBlankExercise);
   revealBlankBtn.addEventListener("click", revealBlankAnswers);
   nextBlankBtn.addEventListener("click", randomizeBlank);
+  checkDictationBtn.addEventListener("click", checkDictationExercise);
+  revealDictationBtn.addEventListener("click", revealDictationAnswer);
+  nextDictationBtn.addEventListener("click", randomizeDictation);
 }
 
 function renderRoutes() {
@@ -1102,26 +1305,82 @@ function revealBlankAnswers() {
   blankFeedbackEl.className = "feedback warn";
 }
 
+function randomizeDictation() {
+  currentDictationIndex = Math.floor(Math.random() * dictationExercises.length);
+  const item = dictationExercises[currentDictationIndex];
+  dictationTitleEl.textContent = item.title;
+  dictationHintEl.textContent = item.hint;
+  dictationFocusEl.innerHTML = `
+    <strong>默写前先想这几个点</strong>
+    <ul>${item.checklist.map((point) => `<li>${point}</li>`).join("")}</ul>
+  `;
+  dictationInputEl.value = "";
+  dictationFeedbackEl.textContent = "";
+  dictationFeedbackEl.className = "feedback";
+  dictationAnswerEl.hidden = true;
+  dictationAnswerEl.textContent = item.answer;
+}
+
+function checkDictationExercise() {
+  const item = dictationExercises[currentDictationIndex];
+  const userText = dictationInputEl.value;
+  if (!userText.trim()) {
+    dictationFeedbackEl.textContent = "先不要空着，至少把你记得的主干先写出来。";
+    dictationFeedbackEl.className = "feedback warn";
+    return;
+  }
+
+  const expectedTokens = tokenizeCode(item.answer);
+  const userTokens = tokenizeCode(userText);
+  const matched = longestCommonSubsequenceLength(expectedTokens, userTokens);
+  const similarity = expectedTokens.length ? matched / expectedTokens.length : 0;
+  const missingPoints = item.mustInclude.filter((point) => !normalize(userText).includes(normalize(point)));
+
+  if (similarity >= 0.72 && missingPoints.length <= 1) {
+    dictationFeedbackEl.textContent = `整段结构基本对了，token 相似度 ${Math.round(similarity * 100)}%。这题可以算过。`;
+    dictationFeedbackEl.className = "feedback ok";
+    if (!state.dictationSolved.includes(item.title)) {
+      state.dictationSolved.push(item.title);
+      saveState();
+      renderStats();
+    }
+  } else {
+    const missingText = missingPoints.length ? ` 还漏了这些关键点：${missingPoints.slice(0, 4).join("、")}` : "";
+    dictationFeedbackEl.textContent = `目前 token 相似度 ${Math.round(similarity * 100)}%。先别急着重写，先把顺序和关键函数名对齐。${missingText}`;
+    dictationFeedbackEl.className = "feedback warn";
+  }
+}
+
+function revealDictationAnswer() {
+  const item = dictationExercises[currentDictationIndex];
+  dictationAnswerEl.textContent = item.answer;
+  dictationAnswerEl.hidden = false;
+  dictationFeedbackEl.textContent = "标准答案已展开，建议对照一遍后立刻再默写一次。";
+  dictationFeedbackEl.className = "feedback warn";
+}
+
 function renderStats() {
   moduleCountEl.textContent = modules.length;
   masteredCountEl.textContent = state.masteredModules.length;
   flashScoreEl.textContent = `${state.flashKnown.length} / ${flashcards.length}`;
   blankScoreEl.textContent = `${state.blankSolved.length} / ${blankExercises.length}`;
+  dictationScoreEl.textContent = `${state.dictationSolved.length} / ${dictationExercises.length}`;
 }
 
 function loadState() {
   try {
     const raw = localStorage.getItem(stateKey);
-    if (!raw) return { masteredModules: [], flashKnown: [], blankSolved: [], completedDays: [] };
+    if (!raw) return { masteredModules: [], flashKnown: [], blankSolved: [], dictationSolved: [], completedDays: [] };
     const parsed = JSON.parse(raw);
     return {
       masteredModules: Array.isArray(parsed.masteredModules) ? parsed.masteredModules : [],
       flashKnown: Array.isArray(parsed.flashKnown) ? parsed.flashKnown : [],
       blankSolved: Array.isArray(parsed.blankSolved) ? parsed.blankSolved : [],
+      dictationSolved: Array.isArray(parsed.dictationSolved) ? parsed.dictationSolved : [],
       completedDays: Array.isArray(parsed.completedDays) ? parsed.completedDays : []
     };
   } catch (error) {
-    return { masteredModules: [], flashKnown: [], blankSolved: [], completedDays: [] };
+    return { masteredModules: [], flashKnown: [], blankSolved: [], dictationSolved: [], completedDays: [] };
   }
 }
 
@@ -1131,6 +1390,24 @@ function saveState() {
 
 function normalize(value) {
   return value.trim().replace(/\s+/g, "").toLowerCase();
+}
+
+function tokenizeCode(value) {
+  return value.match(/0x[0-9a-fA-F]+|[A-Za-z_]\w*|\d+|==|!=|<=|>=|\+\+|--|&&|\|\||<<|>>|->|[{}()[\].,;:+\-*/%&|^~!=<>?]/g) || [];
+}
+
+function longestCommonSubsequenceLength(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1] + 1;
+      } else {
+        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+      }
+    }
+  }
+  return dp[a.length][b.length];
 }
 
 function escapeHtml(value) {
